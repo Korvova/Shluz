@@ -1,0 +1,138 @@
+/* Раздел «Оформление» (459) */
+
+.design-layout {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 20px;
+    align-items: start;
+}
+
+@media (max-width: 960px) {
+    .design-layout { grid-template-columns: 1fr; }
+}
+
+.design-form h3 {
+    font-size: 0.8rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: rgba(255, 255, 255, 0.5);
+    margin: 18px 0 10px;
+}
+
+.design-form h3:first-of-type { margin-top: 4px; }
+
+.d-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.d-row label { flex: 1; font-size: 0.92rem; color: rgba(255, 255, 255, 0.85); }
+.d-row .val { width: 44px; text-align: right; font-size: 0.85rem; color: rgba(255, 255, 255, 0.6); }
+
+.d-row input[type=color] {
+    width: 46px;
+    height: 32px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 7px;
+    background: none;
+    padding: 2px;
+    cursor: pointer;
+}
+
+.d-row input[type=range] { flex: 1.3; accent-color: #00d4ff; }
+.d-row input[type=checkbox] { width: 18px; height: 18px; accent-color: #00d4ff; }
+.d-row select.field { flex: 1.3; }
+
+.segmented { display: flex; gap: 4px; background: rgba(0, 0, 0, 0.25); padding: 4px; border-radius: 10px; margin-bottom: 12px; }
+
+.segmented button {
+    flex: 1;
+    border: 0;
+    background: none;
+    color: rgba(255, 255, 255, 0.7);
+    padding: 7px 6px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-family: inherit;
+}
+
+.segmented button.on { background: #00d4ff; color: #000; font-weight: 500; }
+
+.bg-thumb {
+    height: 90px;
+    border-radius: 9px;
+    background: rgba(0, 0, 0, 0.3) center / cover no-repeat;
+    border: 1px dashed rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, 0.45);
+    font-size: 0.85rem;
+    margin-bottom: 10px;
+}
+
+.bg-actions { display: flex; gap: 8px; margin-bottom: 10px; }
+.bg-actions input[type=file] { display: none; }
+
+/* расположение текста — сетка 3×3 */
+.pos-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    width: 156px;
+    padding: 6px;
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 10px;
+}
+
+.pos-grid button {
+    height: 34px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.05);
+    cursor: pointer;
+    position: relative;
+}
+
+.pos-grid button::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 16px;
+    height: 4px;
+    border-radius: 2px;
+    transform: translate(-50%, -50%);
+    background: rgba(255, 255, 255, 0.35);
+}
+
+.pos-grid button.on { background: rgba(0, 212, 255, 0.25); border-color: #00d4ff; }
+.pos-grid button.on::after { background: #00d4ff; }
+
+.design-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.dirty-note { width: 100%; font-size: 0.85rem; color: #ffcf5c; margin-bottom: 4px; }
+
+/* предпросмотр */
+.preview-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.preview-head h2 { margin-bottom: 0; }
+.preview-head .segmented { margin-bottom: 0; }
+
+.preview-stage { display: flex; justify-content: center; }
+
+.preview-frame {
+    position: relative;
+    overflow: hidden;
+    border-radius: 14px;
+    border: 10px solid #0b0c12;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    background: #000;
+}
+
+.preview-frame iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border: 0;
+    transform-origin: 0 0;
+    pointer-events: none;
+}
+
+.preview-note { color: rgba(255, 255, 255, 0.45); font-size: 0.85rem; margin-top: 12px; text-align: center; }

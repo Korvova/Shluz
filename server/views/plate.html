@@ -5,36 +5,37 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Табличка</title>
 <!-- Табличка (458): ФИО и должность того, кто сидит на этом месте.
+     Оформление зала (459) приходит вместе с ФИО и применяется на лету.
      Страница не перезагружается: раз в 5 с спрашивает сервер и при обрыве связи
-     оставляет на экране то, что уже показано (465). Оформление (459) — этап 4. -->
+     оставляет на экране то, что уже показано (465).
+     JavaScript — без новых конструкций (var, XMLHttpRequest): планшеты на Android 10.
+     /plate/preview — предпросмотр для админки: принимает несохранённое оформление через postMessage. -->
+<link rel="stylesheet" href="/fonts/fonts.css">
 <style>
-    @font-face { font-family: 'Raleway'; font-weight: 300; src: url('/fonts/raleway-300.woff2') format('woff2'); }
-    @font-face { font-family: 'Raleway'; font-weight: 500; src: url('/fonts/raleway-500.woff2') format('woff2'); }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body { height: 100%; overflow: hidden; }
     body {
         font-family: 'Raleway', 'Segoe UI', Roboto, sans-serif;
         color: #fff;
-        background: linear-gradient(135deg, #1a1a2e 0%, #16213e 55%, #0f3460 100%);
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        background: #1a1a2e;
         user-select: none;
         -webkit-user-select: none;
         cursor: none;
     }
+    #bg, #shade { position: fixed; top: 0; left: 0; right: 0; bottom: 0; }
+    #bg { background-size: cover; background-position: center; }
+    #shade { background: #000; opacity: 0; }
     .plate {
-        width: 92vw;
-        height: 88vh;
+        position: fixed;
+        top: 6vh; bottom: 6vh; left: 4vw; right: 4vw;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
         text-align: center;
-        gap: 3vh;
     }
-    .fio { font-weight: 500; line-height: 1.12; }
-    .position { font-weight: 300; line-height: 1.2; opacity: 0.85; }
+    .fio { line-height: 1.12; font-weight: 700; }
+    .position { line-height: 1.2; font-weight: 400; margin-top: 3vh; }
     .place { position: fixed; bottom: 2vh; right: 2vw; font-size: 2.2vmin; opacity: 0.25; }
     .offline { position: fixed; top: 1.6vmin; right: 1.6vmin; width: 1.2vmin; height: 1.2vmin;
                border-radius: 50%; background: #ff6b6b; opacity: 0; transition: opacity .3s; }
@@ -42,44 +43,87 @@
 </style>
 </head>
 <body>
-    <div class="plate">
+    <div id="bg"></div>
+    <div id="shade"></div>
+    <div class="plate" id="plate">
         <div class="fio" id="fio"></div>
         <div class="position" id="position"></div>
     </div>
     <div class="place" id="place"></div>
-    <div class="offline" id="offline" title="Нет связи с сервером"></div>
+    <div class="offline" id="offline"></div>
 
 <script>
 (function () {
     var id = location.pathname.split('/').filter(Boolean)[1];
-    var last = null;
-    var el = {
-        fio: document.getElementById('fio'),
-        position: document.getElementById('position'),
-        place: document.getElementById('place'),
-        offline: document.getElementById('offline')
-    };
+    var preview = id === 'preview';
+    var lastText = null, lastDesign = null, previewDesign = null;
+    var scale = 1, showPosition = true;
+    var $ = function (x) { return document.getElementById(x); };
+    var el = { bg: $('bg'), shade: $('shade'), plate: $('plate'), fio: $('fio'), position: $('position'), place: $('place'), offline: $('offline') };
+
+    var FLEX = { left: 'flex-start', center: 'center', right: 'flex-end', top: 'flex-start', bottom: 'flex-end' };
 
     // Подбираем размер шрифта, чтобы текст влез: ФИО крупнее, должность мельче
     function fit() {
-        var box = document.querySelector('.plate');
-        var maxW = box.clientWidth, maxH = box.clientHeight;
-        var hasPos = !!el.position.textContent;
-        var size = Math.min(window.innerWidth * 0.11, window.innerHeight * 0.2);
-        for (var i = 0; i < 60; i++) {
+        var maxW = el.plate.clientWidth, maxH = el.plate.clientHeight;
+        var hasPos = showPosition && !!el.position.textContent;
+        var size = Math.min(window.innerWidth * 0.11, window.innerHeight * 0.2) * scale;
+        for (var i = 0; i < 80; i++) {
             el.fio.style.fontSize = size + 'px';
             el.position.style.fontSize = (size * 0.48) + 'px';
-            var h = el.fio.scrollHeight + (hasPos ? el.position.scrollHeight : 0) + window.innerHeight * 0.03;
-            var w = Math.max(el.fio.scrollWidth, el.position.scrollWidth);
+            var h = el.fio.scrollHeight + (hasPos ? el.position.scrollHeight + window.innerHeight * 0.03 : 0);
+            var w = Math.max(el.fio.scrollWidth, hasPos ? el.position.scrollWidth : 0);
             if (h <= maxH && w <= maxW) break;
-            size *= 0.93;
+            size *= 0.94;
         }
     }
 
-    function show(data) {
+    function applyDesign(d) {
+        if (!d) return;
+        var key = JSON.stringify(d);
+        if (key === lastDesign) return;
+        lastDesign = key;
+
+        // фон
+        el.bg.style.backgroundColor = d.bgColor;
+        if (d.bgType === 'image' && d.bgImage) {
+            el.bg.style.backgroundImage = 'url("' + d.bgImage + '")';
+            el.shade.style.opacity = (d.overlay || 0) / 100;
+        } else if (d.bgType === 'gradient') {
+            el.bg.style.backgroundImage = 'linear-gradient(135deg, ' + d.bgColor + ' 0%, ' + d.bgColor2 + ' 100%)';
+            el.shade.style.opacity = 0;
+        } else {
+            el.bg.style.backgroundImage = 'none';
+            el.shade.style.opacity = 0;
+        }
+
+        // текст
+        document.body.style.fontFamily = "'" + (d.fontFamily || 'Raleway') + "', 'Segoe UI', Roboto, sans-serif";
+        el.fio.style.color = d.fioColor;
+        el.fio.style.fontWeight = d.fioBold ? 700 : 400;
+        el.position.style.color = d.posColor;
+        showPosition = d.showPosition !== false;
+        el.position.style.display = showPosition ? '' : 'none';
+        scale = (d.scale || 100) / 100;
+
+        // расположение
+        el.plate.style.alignItems = FLEX[d.align] || 'center';
+        el.plate.style.justifyContent = FLEX[d.valign] || 'center';
+        el.plate.style.textAlign = d.align || 'center';
+
+        fit();
+        // шрифт мог ещё не загрузиться — перемеряем, когда загрузится
+        if (document.fonts && document.fonts.load) {
+            var w = d.fioBold ? 700 : 400;
+            document.fonts.load(w + " 40px '" + d.fontFamily + "'").then(fit, fit);
+            document.fonts.load("400 40px '" + d.fontFamily + "'").then(fit, fit);
+        }
+    }
+
+    function showText(data) {
         var key = data.fio + '|' + data.position + '|' + data.name;
-        if (key === last) return;
-        last = key;
+        if (key === lastText) return;
+        lastText = key;
         el.fio.textContent = data.fio || '';
         el.position.textContent = data.fio ? (data.position || '') : '';
         el.place.textContent = data.fio ? '' : (data.name || '');
@@ -91,10 +135,15 @@
         xhr.open('GET', '/plate/' + encodeURIComponent(id) + '/data?t=' + Date.now());
         xhr.timeout = 4000;
         xhr.onload = function () {
-            if (xhr.status === 200) {
-                try { show(JSON.parse(xhr.responseText)); el.offline.className = 'offline'; } catch (e) {}
+            var data = null;
+            try { data = JSON.parse(xhr.responseText); } catch (e) {}
+            if (xhr.status === 200 && data) {
+                applyDesign(previewDesign || data.design);
+                showText(data);
+                el.offline.className = 'offline';
             } else if (xhr.status === 404) {
-                show({ fio: '', position: '', name: 'Табличка не найдена' });
+                if (data) applyDesign(data.design);
+                showText({ fio: '', position: '', name: 'Табличка не найдена' });
                 el.offline.className = 'offline';
             } else {
                 el.offline.className = 'offline on';
@@ -103,6 +152,15 @@
         // Нет связи — ничего не трогаем, на экране остаётся последнее ФИО
         xhr.onerror = xhr.ontimeout = function () { el.offline.className = 'offline on'; };
         xhr.send();
+    }
+
+    // Предпросмотр: админка присылает оформление до сохранения
+    if (preview) {
+        window.addEventListener('message', function (event) {
+            if (event.origin !== location.origin || !event.data || event.data.type !== 'shluz-design') return;
+            previewDesign = event.data.design;
+            applyDesign(previewDesign);
+        });
     }
 
     window.addEventListener('resize', fit);

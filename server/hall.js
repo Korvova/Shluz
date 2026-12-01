@@ -11,6 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
 const store = require('./store');
+const design = require('./design');
 
 const UPLOADS = path.join(__dirname, 'public', 'uploads');
 const collator = new Intl.Collator('ru', { sensitivity: 'base', numeric: true });
@@ -175,13 +176,17 @@ function mount(app) {
         res.sendFile(path.join(__dirname, 'views', 'plate.html'));
     });
 
-    // Данные для таблички: только то, что и так видно на экране
+    // Данные для таблички: только то, что и так видно на экране, + оформление зала (459)
     app.get('/plate/:id/data', (req, res) => {
         res.set('Cache-Control', 'no-store');
+        // /plate/preview — образец для предпросмотра оформления в админке
+        if (req.params.id === 'preview') {
+            return res.json({ name: 'Предпросмотр', fio: 'Иванов Иван Иванович', position: 'Председатель комитета', design: design.forPlate() });
+        }
         const place = store.load('places')[req.params.id];
-        if (!place) return res.status(404).json({ error: 'Табличка не найдена' });
+        if (!place) return res.status(404).json({ error: 'Табличка не найдена', design: design.forPlate() });
         const { name, fio, position } = view(place, store.load('people'));
-        res.json({ name, fio, position });
+        res.json({ name, fio, position, design: design.forPlate() });
     });
 }
 

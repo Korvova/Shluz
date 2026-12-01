@@ -1,7 +1,7 @@
 {
   "name": "shluz-server",
-  "version": "0.1.0",
-  "description": "Шлюз для именных табличек RMS NC-LCDSRV-WALL-NP (на ядре RMS Panel)",
+  "version": "0.4.0",
+  "description": "Шлюз для именных табличек RMS NC-LCDSRV-WALL-NP",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -9,10 +9,7 @@
   },
   "dependencies": {
     "express": "^4.18.2",
-    "ical.js": "^2.2.1",
-    "multer": "^2.0.2",
-    "node-fetch": "^2.7.0",
-    "xml2js": "^0.6.2"
+    "multer": "^2.0.2"
   },
   "private": true
 }

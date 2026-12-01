@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="/admin/assets/admin.css">
     <link rel="stylesheet" href="/admin/assets/people.css">
     <link rel="stylesheet" href="/admin/assets/hall.css">
+    <link rel="stylesheet" href="/admin/assets/design.css">
 </head>
 <body>
     <div class="container">
@@ -21,6 +22,7 @@
         <nav class="tabs" id="tabs">
             <a href="#hall" data-tab="hall">Зал</a>
             <a href="#people" data-tab="people">Участники</a>
+            <a href="#design" data-tab="design">Оформление</a>
         </nav>
 
         <!-- План зала, таблички, рассадка (461–464): разметку строит hall.js -->
@@ -28,11 +30,15 @@
 
         <!-- Группы и участники (457, 460): разметку строит people.js -->
         <section class="tab" id="tab-people" hidden></section>
+
+        <!-- Оформление табличек на весь зал (459): разметку строит design.js -->
+        <section class="tab" id="tab-design" hidden></section>
     </div>
 
     <script src="/admin/assets/admin.js"></script>
     <script src="/admin/assets/hall.js"></script>
     <script src="/admin/assets/people.js"></script>
+    <script src="/admin/assets/design.js"></script>
     <script>Admin.start();</script>
 </body>
 </html>

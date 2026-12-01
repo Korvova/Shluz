@@ -28,9 +28,16 @@ function save(name, data) {
     fs.renameSync(tmp, p);
 }
 
-function nextId(data) {
+// Номера никогда не повторяются: счётчик хранится в data/_seq.json.
+// Иначе после удаления №2 новая запись снова получит №2 — и старые ссылки
+// (место → удалённый участник, планшет → удалённая табличка /plate/2) укажут на чужое.
+function nextId(name, data) {
+    const seq = load('_seq');
     const ids = Object.keys(data).map(Number).filter(n => Number.isInteger(n));
-    return String(ids.length ? Math.max(...ids) + 1 : 1);
+    const next = Math.max(seq[name] || 0, ids.length ? Math.max(...ids) : 0) + 1;
+    seq[name] = next;
+    save('_seq', seq);
+    return String(next);
 }
 
 module.exports = { load, save, nextId };

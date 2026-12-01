@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Табличка</title>
+<!-- Табличка (458): ФИО и должность того, кто сидит на этом месте.
+     Страница не перезагружается: раз в 5 с спрашивает сервер и при обрыве связи
+     оставляет на экране то, что уже показано (465). Оформление (459) — этап 4. -->
+<style>
+    @font-face { font-family: 'Raleway'; font-weight: 300; src: url('/fonts/raleway-300.woff2') format('woff2'); }
+    @font-face { font-family: 'Raleway'; font-weight: 500; src: url('/fonts/raleway-500.woff2') format('woff2'); }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; overflow: hidden; }
+    body {
+        font-family: 'Raleway', 'Segoe UI', Roboto, sans-serif;
+        color: #fff;
+        background: linear-gradient(135deg, #1a1a2e 0%, #16213e 55%, #0f3460 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        user-select: none;
+        -webkit-user-select: none;
+        cursor: none;
+    }
+    .plate {
+        width: 92vw;
+        height: 88vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 3vh;
+    }
+    .fio { font-weight: 500; line-height: 1.12; }
+    .position { font-weight: 300; line-height: 1.2; opacity: 0.85; }
+    .place { position: fixed; bottom: 2vh; right: 2vw; font-size: 2.2vmin; opacity: 0.25; }
+    .offline { position: fixed; top: 1.6vmin; right: 1.6vmin; width: 1.2vmin; height: 1.2vmin;
+               border-radius: 50%; background: #ff6b6b; opacity: 0; transition: opacity .3s; }
+    .offline.on { opacity: 0.6; }
+</style>
+</head>
+<body>
+    <div class="plate">
+        <div class="fio" id="fio"></div>
+        <div class="position" id="position"></div>
+    </div>
+    <div class="place" id="place"></div>
+    <div class="offline" id="offline" title="Нет связи с сервером"></div>
+
+<script>
+(function () {
+    var id = location.pathname.split('/').filter(Boolean)[1];
+    var last = null;
+    var el = {
+        fio: document.getElementById('fio'),
+        position: document.getElementById('position'),
+        place: document.getElementById('place'),
+        offline: document.getElementById('offline')
+    };
+
+    // Подбираем размер шрифта, чтобы текст влез: ФИО крупнее, должность мельче
+    function fit() {
+        var box = document.querySelector('.plate');
+        var maxW = box.clientWidth, maxH = box.clientHeight;
+        var hasPos = !!el.position.textContent;
+        var size = Math.min(window.innerWidth * 0.11, window.innerHeight * 0.2);
+        for (var i = 0; i < 60; i++) {
+            el.fio.style.fontSize = size + 'px';
+            el.position.style.fontSize = (size * 0.48) + 'px';
+            var h = el.fio.scrollHeight + (hasPos ? el.position.scrollHeight : 0) + window.innerHeight * 0.03;
+            var w = Math.max(el.fio.scrollWidth, el.position.scrollWidth);
+            if (h <= maxH && w <= maxW) break;
+            size *= 0.93;
+        }
+    }
+
+    function show(data) {
+        var key = data.fio + '|' + data.position + '|' + data.name;
+        if (key === last) return;
+        last = key;
+        el.fio.textContent = data.fio || '';
+        el.position.textContent = data.fio ? (data.position || '') : '';
+        el.place.textContent = data.fio ? '' : (data.name || '');
+        fit();
+    }
+
+    function poll() {
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', '/plate/' + encodeURIComponent(id) + '/data?t=' + Date.now());
+        xhr.timeout = 4000;
+        xhr.onload = function () {
+            if (xhr.status === 200) {
+                try { show(JSON.parse(xhr.responseText)); el.offline.className = 'offline'; } catch (e) {}
+            } else if (xhr.status === 404) {
+                show({ fio: '', position: '', name: 'Табличка не найдена' });
+                el.offline.className = 'offline';
+            } else {
+                el.offline.className = 'offline on';
+            }
+        };
+        // Нет связи — ничего не трогаем, на экране остаётся последнее ФИО
+        xhr.onerror = xhr.ontimeout = function () { el.offline.className = 'offline on'; };
+        xhr.send();
+    }
+
+    window.addEventListener('resize', fit);
+    poll();
+    setInterval(poll, 5000);
+})();
+</script>
+</body>
+</html>

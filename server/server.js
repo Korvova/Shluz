@@ -62,6 +62,9 @@ app.use('/api', auth.requireAuth);
 // Группы и участники (457, 460)
 require('./people').mount(app);
 
+// План зала, места-таблички, рассадка (461–464) и страница таблички /plate/<id> (458)
+require('./hall').mount(app);
+
 // Путь к файлу с данными комнат
 const ROOMS_FILE = path.join(__dirname, 'data', 'rooms.json');
 

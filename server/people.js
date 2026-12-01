@@ -27,6 +27,20 @@ function nameTaken(groups, name, exceptId) {
     return Object.values(groups).some(g => g.id !== exceptId && collator.compare(g.name, name) === 0);
 }
 
+// Удалённые участники освобождают свои места на табличках
+function freePlaces(personIds) {
+    if (!personIds.length) return;
+    const places = store.load('places');
+    let changed = false;
+    for (const place of Object.values(places)) {
+        if (place.personId && personIds.includes(place.personId)) {
+            place.personId = null;
+            changed = true;
+        }
+    }
+    if (changed) store.save('places', places);
+}
+
 function mount(app) {
     // ---------- группы ----------
 
@@ -39,7 +53,7 @@ function mount(app) {
         if (!name) return res.status(400).json({ error: 'Укажите название группы' });
         const groups = store.load('groups');
         if (nameTaken(groups, name)) return res.status(409).json({ error: 'Группа с таким названием уже есть' });
-        const id = store.nextId(groups);
+        const id = store.nextId('groups', groups);
         groups[id] = { id, name, createdAt: new Date().toISOString() };
         store.save('groups', groups);
         res.json({ group: { ...groups[id], count: 0 } });
@@ -61,17 +75,18 @@ function mount(app) {
         const groups = store.load('groups');
         if (!groups[req.params.id]) return res.status(404).json({ error: 'Группа не найдена' });
         const people = store.load('people');
-        let deletedPeople = 0;
+        const removed = [];
         for (const [id, p] of Object.entries(people)) {
             if (p.groupId === req.params.id) {
                 delete people[id];
-                deletedPeople++;
+                removed.push(id);
             }
         }
         delete groups[req.params.id];
         store.save('people', people);
         store.save('groups', groups);
-        res.json({ success: true, deletedPeople });
+        freePlaces(removed);
+        res.json({ success: true, deletedPeople: removed.length });
     });
 
     // ---------- участники ----------
@@ -90,7 +105,7 @@ function mount(app) {
         if (!fio) return res.status(400).json({ error: 'Укажите ФИО' });
         const position = text(req.body?.position, 200);
         const people = store.load('people');
-        const id = store.nextId(people);
+        const id = store.nextId('people', people);
         const now = new Date().toISOString();
         people[id] = { id, groupId, fio, position, createdAt: now, updatedAt: now };
         store.save('people', people);
@@ -122,6 +137,7 @@ function mount(app) {
         if (!people[req.params.id]) return res.status(404).json({ error: 'Участник не найден' });
         delete people[req.params.id];
         store.save('people', people);
+        freePlaces([req.params.id]);
         res.json({ success: true });
     });
 }

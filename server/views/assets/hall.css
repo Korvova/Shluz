@@ -1,0 +1,132 @@
+/* Раздел «Зал»: план, метки табличек, карточка места, список (461–464) */
+
+.hall-layout {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 20px;
+    align-items: start;
+    margin-bottom: 20px;
+}
+
+@media (max-width: 900px) {
+    .hall-layout { grid-template-columns: 1fr; }
+}
+
+.plan-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.plan-toolbar h2 { margin-bottom: 0; }
+.plan-toolbar .tools { display: flex; gap: 8px; flex-wrap: wrap; }
+.plan-toolbar input[type=file] { display: none; }
+
+/* отступ, чтобы метки у самого края плана не обрезались */
+.plan-wrap { border-radius: 10px; background: rgba(0, 0, 0, 0.2); padding: 22px 46px; }
+
+.plan {
+    position: relative;
+    width: fit-content;
+    margin: 0 auto;
+    touch-action: none;
+}
+
+.plan img {
+    display: block;
+    max-width: 100%;
+    max-height: 68vh;
+    user-select: none;
+    -webkit-user-drag: none;
+    pointer-events: none;
+}
+
+.plan-empty {
+    border: 2px dashed rgba(255, 255, 255, 0.18);
+    border-radius: 12px;
+    padding: 50px 20px;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.55);
+    line-height: 1.6;
+}
+
+.marker {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    min-width: 54px;
+    max-width: 160px;
+    padding: 5px 9px;
+    border-radius: 9px;
+    background: rgba(40, 44, 66, 0.92);
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    color: #fff;
+    font-size: 12px;
+    line-height: 1.25;
+    text-align: center;
+    cursor: grab;
+    user-select: none;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+    white-space: nowrap;
+}
+
+.marker .m-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.marker .m-who { opacity: 0.85; overflow: hidden; text-overflow: ellipsis; }
+.marker.taken { border-color: #00c853; background: rgba(0, 90, 50, 0.9); }
+.marker.unplaced { border-style: dashed; opacity: 0.75; }
+.marker.selected { border-color: #00d4ff; box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.35), 0 3px 10px rgba(0, 0, 0, 0.4); z-index: 5; }
+.marker.dragging { cursor: grabbing; z-index: 10; opacity: 0.9; }
+
+.plan-hint { color: rgba(255, 255, 255, 0.45); font-size: 0.85rem; margin-top: 10px; }
+
+/* карточка выбранной таблички */
+.card h3 { font-size: 0.85rem; font-weight: 400; color: rgba(255, 255, 255, 0.55); margin: 16px 0 8px; }
+
+.url-box {
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 8px;
+    padding: 10px;
+    font-family: monospace;
+    font-size: 0.9rem;
+    word-break: break-all;
+}
+
+.url-box .row { display: flex; gap: 8px; margin-top: 8px; }
+
+.who {
+    background: rgba(0, 200, 83, 0.12);
+    border: 1px solid rgba(0, 200, 83, 0.35);
+    border-radius: 10px;
+    padding: 12px;
+}
+
+.who .fio { font-weight: 600; font-size: 1.05rem; }
+.who .pos { color: rgba(255, 255, 255, 0.75); margin-top: 3px; }
+.who.empty { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.12); color: rgba(255, 255, 255, 0.55); }
+
+.seat-form { display: flex; flex-direction: column; gap: 8px; }
+.card .danger-zone { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.card .tip a { color: #00d4ff; }
+
+/* список табличек */
+.places-table { width: 100%; border-collapse: collapse; }
+
+.places-table th {
+    text-align: left;
+    font-weight: 400;
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.5);
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.places-table td { padding: 9px 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); vertical-align: middle; }
+.places-table tbody tr { cursor: pointer; }
+.places-table tbody tr:hover td { background: rgba(255, 255, 255, 0.04); }
+.places-table tr.selected td { background: rgba(0, 212, 255, 0.1); }
+.places-table .free { color: rgba(255, 255, 255, 0.4); }
+.places-table .url { font-family: monospace; font-size: 0.85rem; color: rgba(255, 255, 255, 0.7); }
+.places-table td.actions { width: 1%; white-space: nowrap; text-align: right; }
+.places-table a.icon-btn { text-decoration: none; }

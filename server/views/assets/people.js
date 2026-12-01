@@ -1,26 +1,9 @@
-// Админка шлюза: вкладки и раздел «Участники» (требования 457, 460).
+// Админка шлюза: раздел «Участники» (требования 457, 460).
 // Слева — группы (создать, переименовать, удалить), справа — люди выбранной группы
 // (добавить ФИО и должность, изменить, перенести в другую группу, удалить).
 
 (function () {
     'use strict';
-
-    // ---------- вкладки ----------
-
-    const TABS = ['plates', 'people'];
-
-    function showTab() {
-        const name = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'plates';
-        for (const t of TABS) {
-            document.getElementById('tab-' + t).hidden = t !== name;
-        }
-        for (const a of document.querySelectorAll('#tabs a')) {
-            a.classList.toggle('active', a.dataset.tab === name);
-        }
-        if (name === 'people' && !state.loaded) loadGroups();
-    }
-
-    window.addEventListener('hashchange', showTab);
 
     // ---------- состояние ----------
 
@@ -34,40 +17,8 @@
     };
 
     const root = document.getElementById('tab-people');
+    const { esc, toast, api, plural } = Admin;
 
-    // ---------- помощники ----------
-
-    function esc(value) {
-        return String(value ?? '')
-            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    }
-
-    let toastTimer = null;
-    function toast(message, isError) {
-        let el = document.querySelector('.toast');
-        if (!el) {
-            el = document.createElement('div');
-            el.className = 'toast';
-            document.body.appendChild(el);
-        }
-        el.textContent = message;
-        el.classList.toggle('error', !!isError);
-        el.hidden = false;
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
-    }
-
-    async function api(method, url, body) {
-        const res = await fetch(url, {
-            method,
-            headers: body ? { 'Content-Type': 'application/json' } : {},
-            body: body ? JSON.stringify(body) : undefined
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || 'Ошибка ' + res.status);
-        return data;
-    }
 
     function currentGroup() {
         return state.groups.find(g => g.id === state.groupId) || null;
@@ -186,13 +137,6 @@
         </tr>`;
     }
 
-    function plural(n, one, few, many) {
-        const m10 = n % 10, m100 = n % 100;
-        if (m10 === 1 && m100 !== 11) return one;
-        if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
-        return many;
-    }
-
     // ---------- действия ----------
 
     root.addEventListener('submit', async event => {
@@ -294,5 +238,7 @@
         }
     });
 
-    showTab();
+    Admin.section('people', {
+        show() { if (!state.loaded) loadGroups(); }
+    });
 })();

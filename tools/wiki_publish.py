@@ -33,6 +33,7 @@ ROOT = "homepage/iniciativa.-proekty-rms/jepik-shljuz-tablichka"
 # 🥶 заморожено · 💤 спит · 🆘 завис на сложной задаче · 🤬 не работает · ⟳ смена концепции
 TITLES = {
     "hronika": "📜Хроника 1",
+    "dostupy": "🔒Доступы",
 }
 
 HERE = os.path.dirname(os.path.abspath(__file__))

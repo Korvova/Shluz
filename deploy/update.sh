@@ -51,6 +51,9 @@ main() {
     echo "Зависимости..."
     (cd "$DIR/server" && "${as_shluz[@]}" HOME="$DIR" npm ci --omit=dev --no-audit --no-fund --loglevel=error)
 
+    # команды и экран входа — из новой версии
+    bash "$DIR/deploy/system-setup.sh" >/dev/null || true
+
     echo "Перезапуск шлюза..."
     systemctl restart shluz
     sleep 2

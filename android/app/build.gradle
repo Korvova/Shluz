@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Подпись релиза: ключ и пароли лежат вне репо, в ../.secrets/android-signing.properties
+// (storeFile, storePassword, keyAlias, keyPassword). Без него собирается только debug.
+def signingProps = new Properties()
+def signingFile = rootProject.file('../.secrets/android-signing.properties')
+if (signingFile.exists()) signingFile.withInputStream { signingProps.load(it) }
+
+android {
+    namespace 'ru.rms.shluz'
+    compileSdk 34
+    buildToolsVersion '34.0.0'
+
+    defaultConfig {
+        applicationId 'ru.rms.shluz'
+        minSdk 21
+        targetSdk 34
+        versionCode 3
+        versionName '1.2'
+    }
+
+    signingConfigs {
+        release {
+            if (signingFile.exists()) {
+                storeFile rootProject.file('../.secrets/' + signingProps['storeFile'])
+                storePassword signingProps['storePassword']
+                keyAlias signingProps['keyAlias']
+                keyPassword signingProps['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (signingFile.exists()) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

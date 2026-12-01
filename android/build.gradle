@@ -1,0 +1,4 @@
+// Приложение для планшетов-табличек шлюза. Без сторонних библиотек: только Android SDK.
+plugins {
+    id 'com.android.application' version '8.13.2' apply false
+}

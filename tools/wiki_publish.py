@@ -34,6 +34,7 @@ ROOT = "homepage/iniciativa.-proekty-rms/jepik-shljuz-tablichka"
 TITLES = {
     "index": "⌛Эпик. Шлюз табличка",
     "t-funkcii-shljuza": "⌛Т. Функции шлюза",
+    "prilozhenie-plansheta": "✅Приложение для планшета",
     "hronika": "📜Хроника 1",
     "dostupy": "🔒Доступы",
 }

@@ -2,6 +2,8 @@
 // Слева настройки (фон, шрифт, цвета, показывать ли должность, размер, расположение),
 // справа живой предпросмотр таблички (/plate/preview в iframe): изменения видны сразу,
 // на настоящие таблички уходят после «Сохранить» (подхватываются за 5 с).
+// ФИО и должность можно перетаскивать мышью прямо в предпросмотре — каждую строку отдельно;
+// предпросмотр присылает новое положение сообщением 'shluz-layout'.
 
 (function () {
     'use strict';
@@ -33,75 +35,93 @@
     }
 
     const dirty = () => JSON.stringify(state.design) !== state.saved;
+    const frame = () => document.getElementById('preview');
 
     // ---------- отрисовка ----------
 
+    // Каркас рисуется один раз: iframe предпросмотра не перезагружается при каждом изменении
     function render() {
-        const d = state.design;
         root.innerHTML = `
             <div class="design-layout">
-                <div class="panel design-form">
-                    <h2>Оформление табличек</h2>
-                    <div class="hint" style="padding:0 0 6px">Одно оформление на весь зал.</div>
-
-                    <h3>Фон</h3>
-                    <div class="segmented" data-group="bgType">
-                        ${seg('bgType', 'color', 'Цвет')}${seg('bgType', 'gradient', 'Градиент')}${seg('bgType', 'image', 'Картинка')}
-                    </div>
-                    ${d.bgType === 'image' ? `
-                        <div class="bg-thumb" style="${d.bgImage ? `background-image:url('${esc(d.bgImage)}')` : ''}">${d.bgImage ? '' : 'Картинка не загружена'}</div>
-                        <div class="bg-actions">
-                            <label class="btn btn-secondary btn-sm">${d.bgImage ? 'Заменить' : 'Загрузить картинку'}
-                                <input type="file" accept="image/*" data-upload="background"></label>
-                            ${d.bgImage ? '<button class="btn btn-secondary btn-sm" data-action="remove-bg">Убрать</button>' : ''}
-                        </div>
-                        ${range('overlay', 'Затемнение', 0, 80, '%')}
-                        ${color('bgColor', 'Цвет под картинкой')}` : ''}
-                    ${d.bgType === 'color' ? color('bgColor', 'Цвет фона') : ''}
-                    ${d.bgType === 'gradient' ? color('bgColor', 'Цвет 1') + color('bgColor2', 'Цвет 2') : ''}
-
-                    <h3>Текст</h3>
-                    <div class="d-row"><label for="d-font">Шрифт</label>
-                        <select class="field" id="d-font" data-key="font">
-                            ${Object.entries(state.fonts).map(([k, name]) => `<option value="${esc(k)}" ${k === d.font ? 'selected' : ''}>${esc(name)}</option>`).join('')}
-                        </select></div>
-                    ${color('fioColor', 'Цвет ФИО')}
-                    ${check('fioBold', 'ФИО жирным')}
-                    ${check('showPosition', 'Показывать должность')}
-                    ${d.showPosition ? color('posColor', 'Цвет должности') : ''}
-                    ${range('scale', 'Размер текста', 40, 100, '%')}
-
-                    <h3>Расположение текста</h3>
-                    <div class="pos-grid">
-                        ${['top', 'center', 'bottom'].map(v => ['left', 'center', 'right'].map(h =>
-                            `<button type="button" title="${title(v, h)}" data-pos="${v}|${h}" class="${d.valign === v && d.align === h ? 'on' : ''}"></button>`).join('')).join('')}
-                    </div>
-
-                    <div class="design-actions">
-                        ${dirty() ? '<div class="dirty-note">Есть несохранённые изменения — таблички их ещё не видят.</div>' : ''}
-                        <button class="btn btn-primary btn-sm" data-action="save" ${dirty() ? '' : 'disabled'}>Сохранить</button>
-                        <button class="btn btn-secondary btn-sm" data-action="revert" ${dirty() ? '' : 'disabled'}>Отменить изменения</button>
-                        <button class="btn btn-secondary btn-sm" data-action="reset">Стандартное</button>
-                    </div>
-                </div>
-
+                <div class="panel design-form" id="design-form"></div>
                 <div class="panel">
                     <div class="preview-head">
                         <h2>Предпросмотр</h2>
-                        <div class="segmented">
-                            <button type="button" data-orient="landscape" class="${state.orientation === 'landscape' ? 'on' : ''}">Горизонтально</button>
-                            <button type="button" data-orient="portrait" class="${state.orientation === 'portrait' ? 'on' : ''}">Вертикально</button>
+                        <div class="segmented" id="orient">
+                            <button type="button" data-orient="landscape">Горизонтально</button>
+                            <button type="button" data-orient="portrait">Вертикально</button>
                         </div>
                     </div>
                     <div class="preview-stage"><div class="preview-frame" id="preview-frame">
                         <iframe id="preview" src="/plate/preview" title="Предпросмотр таблички"></iframe>
                     </div></div>
-                    <div class="preview-note">Образец: «Иванов Иван Иванович, Председатель комитета». Экран ${SIZES[state.orientation].join('×')}.</div>
+                    <div class="preview-note" id="preview-note"></div>
                 </div>
             </div>`;
-        const frame = document.getElementById('preview');
-        frame.addEventListener('load', sendPreview);
+        frame().addEventListener('load', sendPreview);
+        renderForm();
+        renderOrientation();
+    }
+
+    function renderOrientation() {
+        for (const b of root.querySelectorAll('[data-orient]')) b.classList.toggle('on', b.dataset.orient === state.orientation);
+        document.getElementById('preview-note').textContent =
+            `ФИО и должность можно перетаскивать мышью. Образец: «Иванов Иван Иванович, Председатель комитета». Экран ${SIZES[state.orientation].join('×')}.`;
         sizePreview();
+    }
+
+    function renderForm() {
+        const d = state.design;
+        const isFree = d.layout === 'free';
+        document.getElementById('design-form').innerHTML = `
+            <h2>Оформление табличек</h2>
+            <div class="hint" style="padding:0 0 6px">Одно оформление на весь зал.</div>
+
+            <h3>Фон</h3>
+            <div class="segmented">
+                ${seg('bgType', 'color', 'Цвет')}${seg('bgType', 'gradient', 'Градиент')}${seg('bgType', 'image', 'Картинка')}
+            </div>
+            ${d.bgType === 'image' ? `
+                <div class="bg-thumb" style="${d.bgImage ? `background-image:url('${esc(d.bgImage)}')` : ''}">${d.bgImage ? '' : 'Картинка не загружена'}</div>
+                <div class="bg-actions">
+                    <label class="btn btn-secondary btn-sm">${d.bgImage ? 'Заменить' : 'Загрузить картинку'}
+                        <input type="file" accept="image/*" data-upload="background"></label>
+                    ${d.bgImage ? '<button class="btn btn-secondary btn-sm" data-action="remove-bg">Убрать</button>' : ''}
+                </div>
+                ${range('overlay', 'Затемнение', 0, 80, '%')}
+                ${color('bgColor', 'Цвет под картинкой')}` : ''}
+            ${d.bgType === 'color' ? color('bgColor', 'Цвет фона') : ''}
+            ${d.bgType === 'gradient' ? color('bgColor', 'Цвет 1') + color('bgColor2', 'Цвет 2') : ''}
+
+            <h3>Текст</h3>
+            <div class="d-row"><label for="d-font">Шрифт</label>
+                <select class="field" id="d-font" data-key="font">
+                    ${Object.entries(state.fonts).map(([k, name]) => `<option value="${esc(k)}" ${k === d.font ? 'selected' : ''}>${esc(name)}</option>`).join('')}
+                </select></div>
+            ${color('fioColor', 'Цвет ФИО')}
+            ${check('fioBold', 'ФИО жирным')}
+            ${check('showPosition', 'Показывать должность')}
+            ${d.showPosition ? color('posColor', 'Цвет должности') : ''}
+            ${range('scale', 'Размер текста', 40, 100, '%')}
+
+            <h3>Расположение текста</h3>
+            <div class="hint" style="padding:0 0 10px">
+                ${isFree ? 'Своё расположение: ФИО и должность стоят там, куда их перетащили в предпросмотре. Готовое расположение — кнопками ниже.'
+                         : 'Перетащите ФИО или должность мышью прямо в предпросмотре — каждую строку отдельно. Или выберите готовое расположение:'}
+            </div>
+            ${isFree ? `<div class="d-row"><label>Выравнивание строк</label></div>
+                <div class="segmented">${seg('align', 'left', 'Слева')}${seg('align', 'center', 'По центру')}${seg('align', 'right', 'Справа')}</div>` : ''}
+            <div class="pos-grid">
+                ${['top', 'center', 'bottom'].map(v => ['left', 'center', 'right'].map(h =>
+                    `<button type="button" title="${title(v, h)}" data-pos="${v}|${h}" class="${!isFree && d.valign === v && d.align === h ? 'on' : ''}"></button>`).join('')).join('')}
+            </div>
+
+            <div class="design-actions">
+                <button class="btn btn-primary btn-sm" data-action="save">Сохранить</button>
+                <button class="btn btn-secondary btn-sm" data-action="revert">Отменить изменения</button>
+                <button class="btn btn-secondary btn-sm" data-action="reset">Стандартное</button>
+            </div>`;
+        refreshActions();
     }
 
     function seg(key, value, label) {
@@ -132,35 +152,35 @@
     // iframe рисуется в размере настоящего планшета и уменьшается под панель
     function sizePreview() {
         const box = document.getElementById('preview-frame');
-        const frame = document.getElementById('preview');
-        if (!box || !frame) return;
+        const f = frame();
+        if (!box || !f) return;
         const [w, h] = SIZES[state.orientation];
         const avail = box.parentElement.clientWidth - 20;
         const k = Math.min(avail / w, 560 / h, 1);
-        frame.style.width = w + 'px';
-        frame.style.height = h + 'px';
-        frame.style.transform = `scale(${k})`;
+        f.style.width = w + 'px';
+        f.style.height = h + 'px';
+        f.style.transform = `scale(${k})`;
         box.style.width = Math.round(w * k) + 20 + 'px';
         box.style.height = Math.round(h * k) + 20 + 'px';
     }
 
     function sendPreview() {
-        const frame = document.getElementById('preview');
-        if (!frame || !frame.contentWindow) return;
+        const f = frame();
+        if (!f || !f.contentWindow) return;
         const design = { ...state.design, fontFamily: state.fonts[state.design.font] };
-        frame.contentWindow.postMessage({ type: 'shluz-design', design }, location.origin);
+        f.contentWindow.postMessage({ type: 'shluz-design', design }, location.origin);
     }
 
-    // Поменяли поле: перерисовываем форму только если меняется её состав, иначе — точечно
-    function set(key, value, rerender) {
+    // Поменяли поле: форму перерисовываем, только если меняется её состав
+    function set(key, value, reform) {
         state.design[key] = value;
-        if (rerender) render();
+        if (reform) renderForm();
         else {
             const v = document.getElementById('v-' + key);
             if (v) v.textContent = value + '%';
             refreshActions();
-            sendPreview();
         }
+        sendPreview();
     }
 
     function refreshActions() {
@@ -175,6 +195,16 @@
     }
 
     // ---------- события ----------
+
+    // Предпросмотр сообщает новое положение строк после перетаскивания
+    window.addEventListener('message', event => {
+        const f = frame();
+        if (event.origin !== location.origin || !f || event.source !== f.contentWindow) return;
+        if (!event.data || event.data.type !== 'shluz-layout') return;
+        const wasFree = state.design.layout === 'free';
+        Object.assign(state.design, event.data.patch);
+        if (!wasFree) renderForm(); else refreshActions();
+    });
 
     root.addEventListener('input', event => {
         const el = event.target;
@@ -202,7 +232,8 @@
                 saved.bgType = 'image';
                 state.saved = JSON.stringify(saved);
                 toast('Картинка фона загружена');
-                render();
+                renderForm();
+                sendPreview();
             } catch (e) {
                 toast(e.message, true);
             }
@@ -218,15 +249,15 @@
             const [v, h] = pos.dataset.pos.split('|');
             state.design.valign = v;
             state.design.align = h;
-            for (const b of root.querySelectorAll('[data-pos]')) b.classList.toggle('on', b === pos);
-            refreshActions();
+            state.design.layout = 'auto';   // готовое расположение: должность снова под ФИО
+            renderForm();
             return sendPreview();
         }
 
         const orient = event.target.closest('[data-orient]');
         if (orient) {
             state.orientation = orient.dataset.orient;
-            return render();
+            return renderOrientation();
         }
 
         const action = event.target.closest('[data-action]');
@@ -239,12 +270,13 @@
                     state.design = design;
                     state.saved = JSON.stringify(design);
                     toast('Сохранено — таблички обновятся в течение 5 секунд');
-                    render();
+                    renderForm();
                     break;
                 }
                 case 'revert':
                     state.design = JSON.parse(state.saved);
-                    render();
+                    renderForm();
+                    sendPreview();
                     break;
                 case 'reset': {
                     if (!confirm('Вернуть стандартное оформление? Картинка фона будет удалена, таблички обновятся.')) return;
@@ -252,7 +284,8 @@
                     state.design = design;
                     state.saved = JSON.stringify(design);
                     toast('Стандартное оформление');
-                    render();
+                    renderForm();
+                    sendPreview();
                     break;
                 }
                 case 'remove-bg': {
@@ -263,7 +296,8 @@
                     saved.bgImage = null;
                     saved.bgType = design.bgType;
                     state.saved = JSON.stringify(saved);
-                    render();
+                    renderForm();
+                    sendPreview();
                     break;
                 }
             }

@@ -30,9 +30,16 @@ const DEFAULTS = {
     posColor: '#c9d3e6',
     fioBold: true,
     showPosition: true,      // «тип информации»: показывать ли должность
-    align: 'center',         // left | center | right
-    valign: 'center',        // top | center | bottom
-    scale: 100               // размер текста, % от наибольшего, что влезает
+    align: 'center',         // выравнивание строк: left | center | right
+    valign: 'center',        // top | center | bottom (только для раскладки auto)
+    scale: 100,              // размер текста, % от наибольшего, что влезает
+    // Раскладка: auto — должность под ФИО, блок ставится по сетке 3×3;
+    // free — ФИО и должность перетащены мышью каждая в своё место.
+    // Координаты — точка привязки строки в долях экрана 0..1
+    // (по горизонтали — левый край/середина/правый край по выравниванию, по вертикали — середина строки).
+    layout: 'auto',
+    fioX: 0.5, fioY: 0.42,
+    posX: 0.5, posY: 0.64
 };
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -63,6 +70,11 @@ function clean(input) {
     pick('align', v => ['left', 'center', 'right'].includes(v));
     pick('valign', v => ['top', 'center', 'bottom'].includes(v));
     pick('scale', v => Number.isInteger(v) && v >= 40 && v <= 100);
+    pick('layout', v => ['auto', 'free'].includes(v));
+    for (const key of ['fioX', 'fioY', 'posX', 'posY']) {
+        pick(key, v => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1);
+        if (d[key] !== undefined) d[key] = Math.round(d[key] * 10000) / 10000;
+    }
     return { d, errors };
 }
 

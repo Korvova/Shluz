@@ -132,7 +132,6 @@
     left: 0;
     border: 0;
     transform-origin: 0 0;
-    pointer-events: none;
 }
 
 .preview-note { color: rgba(255, 255, 255, 0.45); font-size: 0.85rem; margin-top: 12px; text-align: center; }

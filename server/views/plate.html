@@ -6,10 +6,12 @@
 <title>Табличка</title>
 <!-- Табличка (458): ФИО и должность того, кто сидит на этом месте.
      Оформление зала (459) приходит вместе с ФИО и применяется на лету.
+     Раскладка: auto — должность под ФИО, блок по сетке 3×3; free — каждая строка в своём месте.
      Страница не перезагружается: раз в 5 с спрашивает сервер и при обрыве связи
      оставляет на экране то, что уже показано (465).
      JavaScript — без новых конструкций (var, XMLHttpRequest): планшеты на Android 10.
-     /plate/preview — предпросмотр для админки: принимает несохранённое оформление через postMessage. -->
+     /plate/preview — предпросмотр для админки: принимает несохранённое оформление через postMessage,
+     а ФИО и должность там можно перетаскивать мышью — новое положение уходит обратно в админку. -->
 <link rel="stylesheet" href="/fonts/fonts.css">
 <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -34,12 +36,18 @@
         justify-content: center;
         text-align: center;
     }
+    .plate.free { top: 0; bottom: 0; left: 0; right: 0; display: block; }
+    .plate.free .fio, .plate.free .position { position: absolute; margin-top: 0; }
     .fio { line-height: 1.12; font-weight: 700; }
     .position { line-height: 1.2; font-weight: 400; margin-top: 3vh; }
     .place { position: fixed; bottom: 2vh; right: 2vw; font-size: 2.2vmin; opacity: 0.25; }
     .offline { position: fixed; top: 1.6vmin; right: 1.6vmin; width: 1.2vmin; height: 1.2vmin;
                border-radius: 50%; background: #ff6b6b; opacity: 0; transition: opacity .3s; }
     .offline.on { opacity: 0.6; }
+    /* предпросмотр в админке: строки можно таскать */
+    body.editable { cursor: default; }
+    body.editable .fio, body.editable .position { cursor: move; outline: 2px dashed transparent; outline-offset: 6px; border-radius: 4px; touch-action: none; }
+    body.editable .fio:hover, body.editable .position:hover, body.editable .dragging { outline-color: rgba(0, 212, 255, 0.7); }
 </style>
 </head>
 <body>
@@ -57,17 +65,24 @@
     var id = location.pathname.split('/').filter(Boolean)[1];
     var preview = id === 'preview';
     var lastText = null, lastDesign = null, previewDesign = null;
-    var scale = 1, showPosition = true;
+    var D = null; // текущее оформление
     var $ = function (x) { return document.getElementById(x); };
     var el = { bg: $('bg'), shade: $('shade'), plate: $('plate'), fio: $('fio'), position: $('position'), place: $('place'), offline: $('offline') };
 
     var FLEX = { left: 'flex-start', center: 'center', right: 'flex-end', top: 'flex-start', bottom: 'flex-end' };
+    var ANCHOR = { left: 0, center: 0.5, right: 1 };
 
-    // Подбираем размер шрифта, чтобы текст влез: ФИО крупнее, должность мельче
-    function fit() {
+    function free() { return D && D.layout === 'free'; }
+    function scale() { return ((D && D.scale) || 100) / 100; }
+    function showPos() { return !D || D.showPosition !== false; }
+
+    // ---------- подбор размера шрифта ----------
+
+    // auto: ФИО крупнее, должность мельче, вместе влезают в рамку
+    function fitAuto() {
         var maxW = el.plate.clientWidth, maxH = el.plate.clientHeight;
-        var hasPos = showPosition && !!el.position.textContent;
-        var size = Math.min(window.innerWidth * 0.11, window.innerHeight * 0.2) * scale;
+        var hasPos = showPos() && !!el.position.textContent;
+        var size = Math.min(window.innerWidth * 0.11, window.innerHeight * 0.2) * scale();
         for (var i = 0; i < 80; i++) {
             el.fio.style.fontSize = size + 'px';
             el.position.style.fontSize = (size * 0.48) + 'px';
@@ -78,11 +93,91 @@
         }
     }
 
+    // отступ от краёв экрана, ближе которого строку не ставим
+    function edge() { return Math.min(window.innerWidth, window.innerHeight) * 0.04; }
+
+    // free: ширина строки ограничена тем, сколько места от точки привязки до края экрана
+    function maxWidthAt(x) {
+        var W = window.innerWidth, m = edge(), a = ANCHOR[D.align] === undefined ? 0.5 : ANCHOR[D.align];
+        var room = a === 0 ? (1 - x) * W - m : a === 1 ? x * W - m : 2 * (Math.min(x, 1 - x) * W - m);
+        return Math.max(room, W * 0.2);
+    }
+
+    // ширина самого текста (по реальным строкам): блок с переносом браузер растягивает
+    // на всю доступную ширину, и тогда «середина строки» оказалась бы не там, где текст
+    function textWidth(node) {
+        var range = document.createRange();
+        range.selectNodeContents(node);
+        var rects = range.getClientRects(), l = Infinity, r = -Infinity;
+        for (var i = 0; i < rects.length; i++) {
+            if (rects[i].width) { l = Math.min(l, rects[i].left); r = Math.max(r, rects[i].right); }
+        }
+        return r > l ? r - l : 0;
+    }
+
+    function fitOne(node, size, maxW, maxH) {
+        // мерить строку надо в левом верхнем углу: у абсолютного блока ширина зависит
+        // от места до правого края, и на старом месте браузер сжал бы её раньше max-width
+        node.style.left = '0px';
+        node.style.top = '0px';
+        node.style.width = '';
+        node.style.maxWidth = maxW + 'px';
+        for (var i = 0; i < 80; i++) {
+            node.style.fontSize = size + 'px';
+            if (node.scrollWidth <= maxW + 1 && node.offsetHeight <= maxH) break;
+            size *= 0.94;
+        }
+        // блок — ровно по тексту, тогда выравнивание и точка привязки работают как ожидается
+        var tw = textWidth(node);
+        if (tw) node.style.width = Math.ceil(tw) + 1 + 'px';
+        return size;
+    }
+
+    // ставим строку так, чтобы точка привязки была в (x, y) и строка не уходила за край
+    function place(node, x, y) {
+        var W = window.innerWidth, H = window.innerHeight;
+        var a = ANCHOR[D.align] === undefined ? 0.5 : ANCHOR[D.align];
+        node.style.left = '0px';
+        node.style.top = '0px';
+        var w = node.offsetWidth, h = node.offsetHeight, m = edge();
+        var left = Math.min(Math.max(x * W - w * a, m), Math.max(W - w - m, 0));
+        var top = Math.min(Math.max(y * H - h / 2, m), Math.max(H - h - m, 0));
+        node.style.left = left + 'px';
+        node.style.top = top + 'px';
+    }
+
+    function fitFree() {
+        var H = window.innerHeight;
+        var base = Math.min(window.innerWidth * 0.11, H * 0.2) * scale();
+        var fioSize = fitOne(el.fio, base, maxWidthAt(D.fioX), H * 0.5);
+        if (showPos()) fitOne(el.position, fioSize * 0.48, maxWidthAt(D.posX), H * 0.3);
+        place(el.fio, D.fioX, D.fioY);
+        if (showPos()) place(el.position, D.posX, D.posY);
+    }
+
+    function fit() {
+        if (free()) fitFree(); else fitAuto();
+    }
+
+    // ---------- оформление ----------
+
     function applyDesign(d) {
         if (!d) return;
         var key = JSON.stringify(d);
         if (key === lastDesign) return;
+        // Предпросмотр: сменили выравнивание при своей раскладке — строки остаются на месте
+        // (точка привязки у левого выравнивания — левый край, у центрального — середина, у правого — правый край)
+        if (preview && D && D.layout === 'free' && d.layout === 'free' && D.align !== d.align) {
+            var a = ANCHOR[d.align] === undefined ? 0.5 : ANCHOR[d.align];
+            var rf = el.fio.getBoundingClientRect(), rp = el.position.getBoundingClientRect(), W = window.innerWidth;
+            d.fioX = clamp01((rf.left + rf.width * a) / W);
+            if (rp.width) d.posX = clamp01((rp.left + rp.width * a) / W);
+            previewDesign = d;
+            key = JSON.stringify(d);
+            window.parent.postMessage({ type: 'shluz-layout', patch: { fioX: d.fioX, posX: d.posX } }, location.origin);
+        }
         lastDesign = key;
+        D = d;
 
         // фон
         el.bg.style.backgroundColor = d.bgColor;
@@ -102,20 +197,24 @@
         el.fio.style.color = d.fioColor;
         el.fio.style.fontWeight = d.fioBold ? 700 : 400;
         el.position.style.color = d.posColor;
-        showPosition = d.showPosition !== false;
-        el.position.style.display = showPosition ? '' : 'none';
-        scale = (d.scale || 100) / 100;
+        el.position.style.display = showPos() ? '' : 'none';
+        el.fio.style.textAlign = el.position.style.textAlign = d.align || 'center';
 
-        // расположение
-        el.plate.style.alignItems = FLEX[d.align] || 'center';
-        el.plate.style.justifyContent = FLEX[d.valign] || 'center';
-        el.plate.style.textAlign = d.align || 'center';
+        // раскладка
+        if (free()) {
+            el.plate.className = 'plate free';
+        } else {
+            el.plate.className = 'plate';
+            el.plate.style.alignItems = FLEX[d.align] || 'center';
+            el.plate.style.justifyContent = FLEX[d.valign] || 'center';
+            el.fio.style.left = el.fio.style.top = el.fio.style.maxWidth = el.fio.style.width = '';
+            el.position.style.left = el.position.style.top = el.position.style.maxWidth = el.position.style.width = '';
+        }
 
         fit();
         // шрифт мог ещё не загрузиться — перемеряем, когда загрузится
         if (document.fonts && document.fonts.load) {
-            var w = d.fioBold ? 700 : 400;
-            document.fonts.load(w + " 40px '" + d.fontFamily + "'").then(fit, fit);
+            document.fonts.load((d.fioBold ? 700 : 400) + " 40px '" + d.fontFamily + "'").then(fit, fit);
             document.fonts.load("400 40px '" + d.fontFamily + "'").then(fit, fit);
         }
     }
@@ -154,13 +253,72 @@
         xhr.send();
     }
 
-    // Предпросмотр: админка присылает оформление до сохранения
+    // ---------- предпросмотр: оформление из админки и перетаскивание строк ----------
+
+    function anchorOf(node) {
+        var r = node.getBoundingClientRect(), a = ANCHOR[D.align] === undefined ? 0.5 : ANCHOR[D.align];
+        return { x: (r.left + r.width * a) / window.innerWidth, y: (r.top + r.height / 2) / window.innerHeight };
+    }
+
+    function clamp01(v) { return Math.min(1, Math.max(0, Math.round(v * 10000) / 10000)); }
+
     if (preview) {
+        document.body.className = 'editable';
+
         window.addEventListener('message', function (event) {
             if (event.origin !== location.origin || !event.data || event.data.type !== 'shluz-design') return;
             previewDesign = event.data.design;
             applyDesign(previewDesign);
         });
+
+        var drag = null;
+
+        function start(event) {
+            var node = event.currentTarget;
+            if (!D) return;
+            // первое перетаскивание: фиксируем обе строки там, где они сейчас, и переходим в free
+            if (!free()) {
+                var f = anchorOf(el.fio), p = anchorOf(el.position);
+                var d = JSON.parse(JSON.stringify(D));
+                d.layout = 'free';
+                d.fioX = clamp01(f.x); d.fioY = clamp01(f.y);
+                d.posX = clamp01(p.x); d.posY = clamp01(p.y);
+                previewDesign = d;
+                applyDesign(d);
+            }
+            var key = node === el.fio ? 'fio' : 'pos';
+            drag = { node: node, key: key, sx: event.clientX, sy: event.clientY, x0: D[key + 'X'], y0: D[key + 'Y'] };
+            node.className += ' dragging';
+            if (node.setPointerCapture) node.setPointerCapture(event.pointerId);
+            event.preventDefault();
+        }
+
+        function move(event) {
+            if (!drag) return;
+            var x = clamp01(drag.x0 + (event.clientX - drag.sx) / window.innerWidth);
+            var y = clamp01(drag.y0 + (event.clientY - drag.sy) / window.innerHeight);
+            D[drag.key + 'X'] = x;
+            D[drag.key + 'Y'] = y;
+            place(drag.node, x, y);
+        }
+
+        function end() {
+            if (!drag) return;
+            drag.node.className = drag.node.className.replace(' dragging', '');
+            drag = null;
+            previewDesign = D;
+            lastDesign = JSON.stringify(D);
+            fit(); // ширина строки зависит от того, куда её поставили
+            window.parent.postMessage({ type: 'shluz-layout', patch: {
+                layout: 'free', fioX: D.fioX, fioY: D.fioY, posX: D.posX, posY: D.posY
+            } }, location.origin);
+        }
+
+        el.fio.addEventListener('pointerdown', start);
+        el.position.addEventListener('pointerdown', start);
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', end);
+        window.addEventListener('pointercancel', end);
     }
 
     window.addEventListener('resize', fit);

@@ -380,6 +380,7 @@
             font-size: 0.85rem;
         }
     </style>
+    <link rel="stylesheet" href="/admin/assets/people.css">
 </head>
 <body>
     <div class="container">
@@ -391,13 +392,23 @@
         </div>
         <h1>Шлюз табличек</h1>
 
-        <div class="server-info" id="serverInfo">
-            Загрузка...
-        </div>
+        <nav class="tabs" id="tabs">
+            <a href="#plates" data-tab="plates">Таблички</a>
+            <a href="#people" data-tab="people">Участники</a>
+        </nav>
 
-        <div class="rooms-grid" id="roomsGrid">
-            <div class="loading">Загрузка комнат...</div>
-        </div>
+        <section class="tab" id="tab-plates">
+            <div class="server-info" id="serverInfo">
+                Загрузка...
+            </div>
+
+            <div class="rooms-grid" id="roomsGrid">
+                <div class="loading">Загрузка комнат...</div>
+            </div>
+        </section>
+
+        <!-- Группы и участники (457, 460): разметку строит /admin/assets/people.js -->
+        <section class="tab" id="tab-people" hidden></section>
     </div>
 
     <!-- Модальное окно добавления/редактирования -->
@@ -463,11 +474,9 @@
 
         // Отображение информации о сервере
         function renderServerInfo() {
-            const { serverIPs, port } = serverData;
-            const ip = serverIPs[0] || 'localhost';
-
+            // Адрес берём из адресной строки: за nginx это порт 80, а не внутренний порт службы
             document.getElementById('serverInfo').innerHTML = `
-                Сервер доступен по адресу: <code>http://${ip}:${port}/</code>
+                Сервер доступен по адресу: <code>${location.origin}/</code>
                 <br><small style="color: #888">Используйте URL комнаты из карточки для планшета</small>
             `;
         }
@@ -480,8 +489,7 @@
             let html = '';
 
             for (const room of rooms) {
-                const ip = serverData.serverIPs[0] || 'localhost';
-                const roomUrl = `http://${ip}:${serverData.port}/room/${room.id}`;
+                const roomUrl = `${location.origin}/room/${room.id}`;
 
                 html += `
                     <div class="room-card" data-room-id="${room.id}">
@@ -741,5 +749,6 @@
         // Обновление каждые 30 секунд
         setInterval(loadData, 30000);
     </script>
+    <script src="/admin/assets/people.js"></script>
 </body>
 </html>

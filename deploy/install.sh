@@ -87,6 +87,16 @@ rm -f /etc/nginx/sites-enabled/default /etc/nginx/sites-enabled/rms-panel
 ln -sf /etc/nginx/sites-available/shluz /etc/nginx/sites-enabled/shluz
 nginx -t
 
+echo "=== Команда обновления shluz-update ==="
+tee /usr/local/bin/shluz-update >/dev/null <<'EOF'
+#!/bin/bash
+# Обновить шлюз до последней версии из GitHub:   shluz-update
+# Откатить на версию:                            shluz-update <коммит>
+if [ "$(id -u)" -ne 0 ]; then exec sudo bash /opt/shluz/deploy/update.sh "$@"; fi
+exec bash /opt/shluz/deploy/update.sh "$@"
+EOF
+chmod 755 /usr/local/bin/shluz-update
+
 echo "=== Запуск ==="
 systemctl daemon-reload
 systemctl enable --now shluz
@@ -99,3 +109,4 @@ systemctl --no-pager --lines=0 status shluz | head -n 3
 echo
 echo "Шлюз установлен. Админка:"
 for ip in $(hostname -I); do echo "  http://$ip/admin"; done
+echo "Обновление в будущем: shluz-update"

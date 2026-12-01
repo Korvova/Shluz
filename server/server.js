@@ -59,6 +59,9 @@ app.use(express.static(path.join(__dirname, 'public')));
 auth.mount(app, express);
 app.use('/api', auth.requireAuth);
 
+// Группы и участники (457, 460)
+require('./people').mount(app);
+
 // Путь к файлу с данными комнат
 const ROOMS_FILE = path.join(__dirname, 'data', 'rooms.json');
 
@@ -847,6 +850,15 @@ function formatTime(dateStr) {
 // Админка — только после входа оператора
 app.get('/admin', auth.requireAuth, (req, res) => {
     res.sendFile(path.join(__dirname, 'views', 'admin.html'));
+});
+
+// Скрипты и стили админки — тоже только после входа
+app.get('/admin/assets/:file', auth.requireAuth, (req, res) => {
+    const name = path.basename(req.params.file);
+    if (!/^[\w.-]+\.(js|css)$/.test(name)) return res.status(404).end();
+    res.sendFile(path.join(__dirname, 'views', 'assets', name), err => {
+        if (err) res.status(404).end();
+    });
 });
 
 // Главная страница

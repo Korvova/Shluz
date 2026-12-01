@@ -84,7 +84,7 @@ set_key "ethernets.$PORT.optional=true"
 echo
 echo "Will set: $SUMMARY"
 if [ "$DRY" = 1 ]; then
-    printf '  netplan set --origin-hint %s "%s"\n' "$ORIGIN" "${CMDS[@]}"
+    for c in "${CMDS[@]}"; do printf '  netplan set --origin-hint %s "%s"\n' "$ORIGIN" "$c"; done
     echo "(dry run — nothing changed)"
     exit 0
 fi

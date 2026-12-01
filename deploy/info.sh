@@ -10,10 +10,12 @@ echo "  Time    : $(date '+%Y-%m-%d %H:%M %Z')"
 echo "  Disk    : $(df -h / | awk 'NR==2 {print $4 " free of " $2}')"
 echo
 echo "Network ports:"
-first_ip=""
+# адрес в сети заказчика — тот, через который идёт маршрут по умолчанию; иначе первый попавшийся
+first_ip=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}')
 for p in $(ls /sys/class/net | grep -E '^(en|eth)'); do
     cable=$( [ "$(cat /sys/class/net/$p/carrier 2>/dev/null)" = "1" ] && echo "YES" || echo "no " )
-    mode=$(grep -q "dhcp4: true" /run/systemd/network/*"$p"*.network 2>/dev/null && echo "DHCP" || echo "static")
+    # адрес, выданный по DHCP, ядро помечает как dynamic
+    mode=$(ip -4 -o addr show "$p" | grep -q dynamic && echo "DHCP" || echo "static")
     ips=$(ip -4 -o addr show "$p" | awk '{print $4}' | paste -sd' ' -)
     printf "  %-8s cable: %s  mode: %-6s  MAC: %s  address: %s\n" "$p" "$cable" "$mode" "$(cat /sys/class/net/$p/address)" "${ips:-none}"
     for a in $ips; do

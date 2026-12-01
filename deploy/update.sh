@@ -11,5 +11,5 @@ cd "$DIR/server"
 sudo -u shluz HOME="$DIR" npm ci --omit=dev --no-audit --no-fund
 systemctl restart shluz
 sleep 2
-echo "Версия: $(git -C "$DIR" log --oneline -1)"
+echo "Версия: $(sudo -u shluz git -C "$DIR" log --oneline -1)"
 systemctl is-active shluz

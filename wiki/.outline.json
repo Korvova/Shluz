@@ -23,6 +23,19 @@
   }
  },
  "files": {
-  "Шлюз_табличек_инструкция.pdf:2147526": "/api/attachments.redirect?id=500aaf11-30c2-485c-b141-5dc96ff75c3e"
+  "Шлюз_табличек_инструкция.pdf:2147526": "/api/attachments.redirect?id=500aaf11-30c2-485c-b141-5dc96ff75c3e",
+  "shema-podklyucheniya.png:122982": "/api/attachments.redirect?id=931c4a00-3a44-4110-9f71-b3bc81dfe8a6",
+  "tablichka-planshet-svoe-raspolozhenie.jpg:12605": "/api/attachments.redirect?id=51d15b33-588c-43e0-bb26-f3fb0e5a500b",
+  "admin-oformlenie.jpg:49923": "/api/attachments.redirect?id=dbaece15-ac41-4ef7-8708-d39247b2efcd",
+  "admin-zal.jpg:43500": "/api/attachments.redirect?id=6b8807ce-67c3-41b4-91a5-47f8c02c89ab",
+  "admin-uchastniki.jpg:33247": "/api/attachments.redirect?id=2cfd45c4-eb8f-45e2-8dd3-fe91a2c03c53",
+  "admin-vhod.jpg:14298": "/api/attachments.redirect?id=084fc349-00db-4b41-9fba-0d89533d0b81",
+  "admin-uchastnik-pravka.jpg:31646": "/api/attachments.redirect?id=b5e74312-7b8a-4003-908b-f2a57514fb73",
+  "admin-spisok-tablichek.jpg:27566": "/api/attachments.redirect?id=ada34403-1e23-40f4-b749-e6a516f27df8",
+  "admin-kartochka-tablichki.jpg:40358": "/api/attachments.redirect?id=45923ad5-afda-45cf-a729-8119a3e24e2f",
+  "tablichka-standart.jpg:20217": "/api/attachments.redirect?id=7a01eb65-143c-4ad1-9e64-5868320e569f",
+  "planshet-nastroyki.jpg:33692": "/api/attachments.redirect?id=24e87abb-8db8-46bf-974a-8b08c5f0956c",
+  "planshet-net-svyazi.jpg:8104": "/api/attachments.redirect?id=52cb402a-6836-460c-8585-531ab3256a76",
+  "planshet-domashniy-ekran.jpg:8755": "/api/attachments.redirect?id=5d33c808-9bb0-45b4-b686-35ca14107299"
  }
 }

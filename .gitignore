@@ -11,3 +11,6 @@ wiki/dostupy.md
 node_modules/
 server/data/
 server/public/uploads/
+
+# готовые инструкции (PDF с паролями) — только локально
+dist/

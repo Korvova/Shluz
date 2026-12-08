@@ -1,0 +1,28 @@
+{
+ "collection": "81727c91-a144-4e8b-a2c6-e79076f413d6",
+ "docs": {
+  "index": {
+   "id": "d04eaf7c-7a59-413a-a396-ebfd052c832d",
+   "url": "/doc/epik-shlyuz-tablichka-xfA9MchqiD"
+  },
+  "hronika": {
+   "id": "7f34675b-bc1b-4696-969c-c7dbddd0714f",
+   "url": "/doc/hronika-1-HOl38KUm0B"
+  },
+  "t-funkcii-shljuza": {
+   "id": "e921aeaa-db26-4c20-8185-0293fa25f4ed",
+   "url": "/doc/t-funkcii-shlyuza-pU3luVkw6d"
+  },
+  "prilozhenie-plansheta": {
+   "id": "c562fa9f-8a91-49ca-a3ef-679122a893d8",
+   "url": "/doc/prilozhenie-dlya-plansheta-M4mMKGZcdB"
+  },
+  "dostupy": {
+   "id": "2c81807a-dd6e-4382-b02c-1ef076e53969",
+   "url": "/doc/dostupy-xSWYWl5vCu"
+  }
+ },
+ "files": {
+  "Шлюз_табличек_инструкция.pdf:2147526": "/api/attachments.redirect?id=500aaf11-30c2-485c-b141-5dc96ff75c3e"
+ }
+}
